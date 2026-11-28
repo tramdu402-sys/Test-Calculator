@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Milk Calculator</title>
+  <style>
+    :root {
+      /* Молочно-тёмная тема (по умолчанию) */
+      --page-bg: radial-gradient(circle at top, #f3ede2 0%, #dcd4c6 100%);
+      --body-bg: #f7f3eb;
+      --body-border: rgba(25, 25, 30, 0.12);
+      --body-shadow: 0 24px 60px rgba(20, 18, 15, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+      --screen-bg: #101116;
+      --screen-border: rgba(255, 255, 255, 0.08);
+      --expr-color: rgba(245, 239, 230, 0.52);
+
+      --btn-num-bg: #fdfbf7;
+      --btn-num-text: #18191e;
+      --btn-num-shadow: 0 4px 10px rgba(20, 18, 15, 0.08), inset 0 1px 0 #ffffff;
+
+      --btn-fn-bg: #e7dfd1;
+      --btn-fn-text: #2a2825;
+
+      --btn-op-bg: #171920;
+      --btn-op-shadow: 0 6px 14px rgba(10, 12, 18, 0.28);
+
+      --pill-bg: #e8e0d2;
+      --pill-text: #1d1e24;
+
+      /* Неон по умолчанию (ледяной циан) */
+      --neon: #3df5ff;
+      --neon-soft: rgba(61, 245, 255, 0.35);
+      --neon-glow: 0 0 8px rgba(61, 245, 255, 0.75), 0 0 22px rgba(61, 245, 255, 0.35);
+    }
+
+    body.dark {
+      /* Тёмно-молочная тема */
+      --page-bg: radial-gradient(circle at top, #1b1d24 0%, #090a0d 100%);
+      --body-bg: #14161c;
+      --body-border: rgba(245, 239, 230, 0.1);
+      --body-shadow: 0 28px 70px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+      --screen-bg: #0b0c10;
+      --screen-border: rgba(245, 239, 230, 0.08);
+      --expr-color: rgba(245, 239, 230, 0.45);
+
+      --btn-num-bg: #1e212a;
+      --btn-num-text: #f6f1e7;
+      --btn-num-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+      --btn-fn-bg: #2a2d38;
+      --btn-fn-text: #e6dfd2;
+
+      --btn-op-bg: #f3ece0;
+      --btn-op-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+
+      --pill-bg: #232630;
+      --pill-text: #f3ece0;
+    }
+
+    body[data-neon="mint"] {
+      --neon: #5cffc6;
+      --neon-soft: rgba(92, 255, 198, 0.35);
+      --neon-glow: 0 0 8px rgba(92, 255, 198, 0.75), 0 0 22px rgba(92, 255, 198, 0.35);
+    }
+
+    body[data-neon="milk"] {
+      --neon: #fff3d6;
+      --neon-soft: rgba(255, 243, 214, 0.35);
+      --neon-glow: 0 0 10px rgba(255, 243, 214, 0.85), 0 0 24px rgba(255, 224, 160, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--page-bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background 0.35s ease;
+    }
+
+    .calc {
+      width: 100%;
+      max-width: 370px;
+      background: var(--body-bg);
+      border: 1px solid var(--body-border);
+      border-radius: 32px;
+      padding: 20px;
+      box-shadow: var(--body-shadow);
+      transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--pill-text);
+      opacity: 0.7;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .neon-dots {
+      display: flex;
+      gap: 6px;
+      background: var(--pill-bg);
+      padding: 5px 8px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dot[data-set="cyan"] { background: #3df5ff; }
+    .dot[data-set="mint"] { background: #5cffc6; }
+    .dot[data-set="milk"] { background: #fff0cc; }
+
+    .dot.active {
+      transform: scale(1.2);
+      box-shadow: 0 0 8px currentColor;
+      outline: 2px solid var(--pill-text);
+      outline-offset: 1px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.3s ease;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.94);
+    }
+
+    .screen {
+      background: var(--screen-bg);
+      border: 1px solid var(--screen-border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 18px var(--neon-soft);
+      transition: box-shadow 0.3s ease;
+    }
+
+    .expression {
+      width: 100%;
+      text-align: right;
+      font-size: 15px;
+      min-height: 22px;
+      color: var(--expr-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+
+    .display {
+      width: 100%;
+      text-align: right;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--neon);
+      text-shadow: var(--neon-glow);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: font-size 0.15s ease, color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .key {
+      height: 64px;
+      border: none;
+      border-radius: 18px;
+      font-size: 22px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, box-shadow 0.2s ease, background 0.25s ease;
+    }
+
+    .key:active {
+      transform: scale(0.93);
+    }
+
+    .key-num {
+      background: var(--btn-num-bg);
+      color: var(--btn-num-text);
+      box-shadow: var(--btn-num-shadow);
+    }
+
+    body.dark .key-num {
+      text-shadow: 0 0 10px var(--neon-soft);
+    }
+
+    .key-fn {
+      background: var(--btn-fn-bg);
+      color: var(--btn-fn-text);
+      font-size: 19px;
+      box-shadow: var(--btn-num-shadow);
+    }
+
+    .key-op {
+      background: var(--btn-op-bg);
+      color: var(--neon);
+      text-shadow: var(--neon-glow);
+      box-shadow: var(--btn-op-shadow);
+      font-size: 24px;
+    }
+
+    body.dark .key-op {
+      color: #14161c;
+      text-shadow: none;
+    }
+
+    .key-eq {
+      background: #101116;
+      color: var(--neon);
+      text-shadow: var(--neon-glow);
+      border: 1.5px solid var(--neon);
+      box-shadow: 0 0 16px var(--neon-soft), inset 0 0 10px var(--neon-soft);
+      font-size: 26px;
+    }
+
+    .key-zero {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 360px) {
+      .key { height: 56px; font-size: 20px; }
+      .display { font-size: 38px; }
+    }
+  </style>
+</head>
+<body data-neon="cyan">
+  <div class="calc">
+    <div class="top-bar">
+      <div class="brand">Milk · Neon</div>
+      <div class="controls">
+        <div class="neon-dots" title="Цвет неона">
+          <button class="dot active" data-set="cyan" aria-label="Циан"></button>
+          <button class="dot" data-set="mint" aria-label="Мята"></button>
+          <button class="dot" data-set="milk" aria-label="Молочный неон"></button>
+        </div>
+        <button class="theme-btn" id="themeToggle">Тёмный</button>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="expression" id="expression"></div>
+      <div class="display" id="display">0</div>
+    </div>
+
+    <div class="keys">
+      <button class="key key-fn" data-action="clear">C</button>
+      <button class="key key-fn" data-action="backspace">⌫</button>
+      <button class="key key-fn" data-action="percent">%</button>
+      <button class="key key-op" data-op="/">÷</button>
+
+      <button class="key key-num" data-num="7">7</button>
+      <button class="key key-num" data-num="8">8</button>
+      <button class="key key-num" data-num="9">9</button>
+      <button class="key key-op" data-op="*">×</button>
+
+      <button class="key key-num" data-num="4">4</button>
+      <button class="key key-num" data-num="5">5</button>
+      <button class="key key-num" data-num="6">6</button>
+      <button class="key key-op" data-op="-">−</button>
+
+      <button class="key key-num" data-num="1">1</button>
+      <button class="key key-num" data-num="2">2</button>
+      <button class="key key-num" data-num="3">3</button>
+      <button class="key key-op" data-op="+">+</button>
+
+      <button class="key key-fn" data-action="sign">±</button>
+      <button class="key key-num" data-num="0">0</button>
+      <button class="key key-num" data-num=".">.</button>
+      <button class="key key-eq" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const displayEl = document.getElementById('display');
+    const exprEl = document.getElementById('expression');
+    const themeToggle = document.getElementById('themeToggle');
+    const dots = document.querySelectorAll('.dot');
+
+    let current = '0';
+    let previous = '';
+    let operator = null;
+    let resetNext = false;
+
+    const opSymbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+    function vibrate() {
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+
+    function formatNumber(val) {
+      if (val === 'Ошибка') return val;
+      if (val.includes('e') || val.includes('E')) return val;
+
+      const isNeg = val.startsWith('-');
+      const clean = isNeg ? val.slice(1) : val;
+      const [intPart, decPart] = clean.split('.');
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      const sign = isNeg ? '-' : '';
+
+      return decPart !== undefined ? `${sign}${formattedInt}.${decPart}` : `${sign}${formattedInt}`;
+    }
+
+    function updateScreen() {
+      const text = formatNumber(current);
+      displayEl.textContent = text;
+
+      if (text.length > 13) displayEl.style.fontSize = '26px';
+      else if (text.length > 10) displayEl.style.fontSize = '32px';
+      else if (text.length > 8) displayEl.style.fontSize = '38px';
+      else displayEl.style.fontSize = '44px';
+
+      if (previous && operator) {
+        exprEl.textContent = `${formatNumber(previous)} ${opSymbols[operator]}`;
+      } else {
+        exprEl.textContent = '';
+      }
+    }
+
+    function compute(aStr, bStr, op) {
+      const a = parseFloat(aStr);
+      const b = parseFloat(bStr);
+      if (isNaN(a) || isNaN(b)) return '0';
+
+      let res;
+      if (op === '+') res = a + b;
+      else if (op === '-') res = a - b;
+      else if (op === '*') res = a * b;
+      else if (op === '/') {
+        if (b === 0) return 'Ошибка';
+        res = a / b;
+      }
+
+      if (!isFinite(res)) return 'Ошибка';
+      const rounded = parseFloat(res.toPrecision(12));
+      return String(rounded);
+    }
+
+    function inputNum(num) {
+      if (current === 'Ошибка') current = '0';
+
+      if (resetNext) {
+        current = num === '.' ? '0.' : num;
+        resetNext = false;
+      } else {
+        if (num === '.') {
+          if (!current.includes('.')) current += '.';
+        } else {
+          if (current.replace('-', '').replace('.', '').length >= 14) return;
+          current = current === '0' ? num : current + num;
+        }
+      }
+      updateScreen();
+    }
+
+    function chooseOp(op) {
+      if (current === 'Ошибка') return;
+
+      if (operator && !resetNext) {
+        const result = compute(previous, current, operator);
+        current = result;
+        previous = result === 'Ошибка' ? '' : result;
+      } else {
+        previous = current;
+      }
+
+      operator = current === 'Ошибка' ? null : op;
+      resetNext = true;
+      updateScreen();
+    }
+
+    function handleEquals() {
+      if (!operator || previous === '' || current === 'Ошибка') return;
+      const exprText = `${formatNumber(previous)} ${opSymbols[operator]} ${formatNumber(current)} =`;
+      const result = compute(previous, current, operator);
+
+      current = result;
+      previous = '';
+      operator = null;
+      resetNext = true;
+
+      updateScreen();
+      exprEl.textContent = exprText;
+    }
+
+    function handleAction(action) {
+      if (action === 'clear') {
+        current = '0';
+        previous = '';
+        operator = null;
+        resetNext = false;
+        updateScreen();
+      } else if (action === 'backspace') {
+        if (resetNext || current === 'Ошибка') {
+          current = '0';
+          resetNext = false;
+        } else {
+          current = current.length > 1 ? current.slice(0, -1) : '0';
+          if (current === '-') current = '0';
+        }
+        updateScreen();
+      } else if (action === 'sign') {
+        if (current === '0' || current === 'Ошибка') return;
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+        updateScreen();
+      } else if (action === 'percent') {
+        if (current === 'Ошибка') return;
+        const num = parseFloat(current);
+        if (previous && (operator === '+' || operator === '-')) {
+          current = String(parseFloat(((parseFloat(previous) * num) / 100).toPrecision(12)));
+        } else {
+          current = String(parseFloat((num / 100).toPrecision(12)));
+        }
+        updateScreen();
+      } else if (action === 'equals') {
+        handleEquals();
+      }
+    }
+
+    document.querySelector('.keys').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      vibrate();
+
+      if (btn.dataset.num !== undefined) inputNum(btn.dataset.num);
+      else if (btn.dataset.op) chooseOp(btn.dataset.op);
+      else if (btn.dataset.action) handleAction(btn.dataset.action);
+    });
+
+    // Поддержка клавиатуры
+    document.addEventListener('keydown', (e) => {
+      if ((e.key >= '0' && e.key <= '9') || e.key === '.') inputNum(e.key);
+      else if (['+', '-', '*', '/'].includes(e.key)) chooseOp(e.key);
+      else if (e.key === 'Enter' || e.key === '=') handleEquals();
+      else if (e.key === 'Backspace') handleAction('backspace');
+      else if (e.key === 'Escape') handleAction('clear');
+      else if (e.key === '%') handleAction('percent');
+    });
+
+    // Переключатель молочно-тёмной и тёмно-молочной темы
+    themeToggle.addEventListener('click', () => {
+      vibrate();
+      document.body.classList.toggle('dark');
+      themeToggle.textContent = document.body.classList.contains('dark') ? 'Молочный' : 'Тёмный';
+    });
+
+    // Переключатель цвета неона
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        vibrate();
+        dots.forEach((d) => d.classList.remove('active'));
+        dot.classList.add('active');
+        document.body.dataset.neon = dot.dataset.set;
+      });
+    });
+  </script>
+</body>
+</html>
